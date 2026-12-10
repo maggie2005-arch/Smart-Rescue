@@ -1,0 +1,5 @@
+hospitalId,name,availableBeds,emergencyCapacity,specialties,address,latitude,longitude,staffUserIds
+HOSP-01,City General Hospital,12,6,TRAUMA;CARDIAC;GENERAL,"1 Hospital Road, City Centre",51.753,-0.241,U-0006
+HOSP-02,Northside Trauma Centre,8,4,TRAUMA;BURNS;GENERAL,"40 North Avenue, North District",51.782,-0.225,U-0007
+HOSP-03,St Mary's Children's Hospital,6,3,PAEDIATRIC;GENERAL,"7 Park Lane, East District",51.756,-0.205,U-0008
+HOSP-04,Riverside Cardiac Centre,4,2,CARDIAC;GENERAL,"15 River Street, South District",51.726,-0.245,U-0009

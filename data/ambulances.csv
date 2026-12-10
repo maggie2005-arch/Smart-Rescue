@@ -1,0 +1,4 @@
+ambulanceId,registrationNumber,status,teamUserId,currentIncidentId
+AMB-01,SR27 AMB,AVAILABLE,U-0003,
+AMB-02,SR27 BRV,AVAILABLE,U-0004,
+AMB-03,SR27 CHL,UNAVAILABLE,U-0005,

@@ -1,0 +1,2 @@
+incidentId,dateTime,type,severity,description,numberOfPatients,status,address,latitude,longitude,reporterId,operatorId
+INC-0001,2026-11-07T18:57:07,ROAD_ACCIDENT,HIGH,"Two cars collided at the junction. Three people are injured, one is trapped.",3,REPORTED,"Junction 4, Ring Road",51.765,-0.255,R-0001,
