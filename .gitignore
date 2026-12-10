@@ -1,0 +1,7 @@
+*.class
+*.ctxt
+package.bluej
+bluej.pkg
+bluej.pkh
+.DS_Store
+*.tmp
