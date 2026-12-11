@@ -24,6 +24,7 @@ import scers.hospital.Specialty;
 public class TransferManager {
 
     private final TransferRepository repository;
+    private final List<HospitalTransfer> transfers;
     private final EmergencyManager emergencyManager;
     private final DispatchManager dispatchManager;
     private final HospitalDirectory hospitalDirectory;
@@ -31,6 +32,7 @@ public class TransferManager {
     public TransferManager(TransferRepository repository, EmergencyManager emergencyManager,
                            DispatchManager dispatchManager, HospitalDirectory hospitalDirectory) {
         this.repository = repository;
+        this.transfers = new ArrayList<>(repository.findAll());
         this.emergencyManager = emergencyManager;
         this.dispatchManager = dispatchManager;
         this.hospitalDirectory = hospitalDirectory;
@@ -76,6 +78,7 @@ public class TransferManager {
         HospitalTransfer transfer = new HospitalTransfer(repository.nextId("TR-", 4), emergency, ambulance,
                 hospital, patients, LocalDateTime.now().withNano(0), null);
         repository.save(transfer);
+        transfers.add(transfer);
         return transfer;
     }
 
@@ -84,7 +87,12 @@ public class TransferManager {
      * transferred, the emergency is marked Resolved and the ambulance released.
      */
     public void confirmTransfer(String transferId) throws ScersException {
-        HospitalTransfer transfer = repository.findById(transferId);
+        HospitalTransfer transfer = null;
+        for (HospitalTransfer candidate : transfers) {
+            if (candidate.getTransferId().equals(transferId)) {
+                transfer = candidate;
+            }
+        }
         if (transfer == null) {
             throw new NotFoundException("Transfer", transferId);
         }
@@ -110,11 +118,22 @@ public class TransferManager {
     }
 
     public List<HospitalTransfer> getTransfers(String incidentId) {
-        return repository.search(t -> t.getEmergency().getIncidentId().equals(incidentId));
+        List<HospitalTransfer> found = new ArrayList<>();
+        for (HospitalTransfer transfer : transfers) {
+            if (transfer.getEmergency().getIncidentId().equals(incidentId)) {
+                found.add(transfer);
+            }
+        }
+        return found;
     }
 
     public boolean isInTransfer(Patient patient) {
-        return !repository.search(t -> t.includes(patient)).isEmpty();
+        for (HospitalTransfer transfer : transfers) {
+            if (transfer.includes(patient)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean allTransfersComplete(String incidentId) {

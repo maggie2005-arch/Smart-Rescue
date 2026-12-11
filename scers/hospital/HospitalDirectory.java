@@ -1,5 +1,6 @@
 package scers.hospital;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -15,9 +16,12 @@ import scers.location.Location;
 public class HospitalDirectory {
 
     private final HospitalRepository repository;
+    private final List<Hospital> hospitals;
 
+    /** Loads the stored hospitals into this directory's list; the repository saves every change to file. */
     public HospitalDirectory(HospitalRepository repository) {
         this.repository = repository;
+        this.hospitals = new ArrayList<>(repository.findAll());
     }
 
     /** Hospitals that can take the patients and offer the specialty, nearest first. */
@@ -27,8 +31,12 @@ public class HospitalDirectory {
 
     /** As above, for patients who between them need several specialties. */
     public List<Hospital> findSuitableHospitals(int patients, Collection<Specialty> specialties, Location from) {
-        List<Hospital> suitable = repository.search(h -> h.canAccept(patients, null)
-                && specialties.stream().allMatch(s -> h.canAccept(patients, s)));
+        List<Hospital> suitable = new ArrayList<>();
+        for (Hospital h : hospitals) {
+            if (h.canAccept(patients, null) && specialties.stream().allMatch(s -> h.canAccept(patients, s))) {
+                suitable.add(h);
+            }
+        }
         suitable.sort(Comparator.comparingDouble(h -> h.getLocation().distanceTo(from)));
         return suitable;
     }
@@ -48,22 +56,24 @@ public class HospitalDirectory {
     }
 
     public Hospital findHospital(String hospitalId) throws NotFoundException {
-        Hospital hospital = repository.findById(hospitalId);
-        if (hospital == null) {
-            throw new NotFoundException("Hospital", hospitalId);
+        for (Hospital hospital : hospitals) {
+            if (hospital.getHospitalId().equals(hospitalId)) {
+                return hospital;
+            }
         }
-        return hospital;
+        throw new NotFoundException("Hospital", hospitalId);
     }
 
     public Hospital findHospitalForStaff(HospitalStaff member) throws NotFoundException {
-        List<Hospital> found = repository.search(h -> h.employs(member));
-        if (found.isEmpty()) {
-            throw new NotFoundException(member.getName() + " is not linked to any hospital.");
+        for (Hospital hospital : hospitals) {
+            if (hospital.employs(member)) {
+                return hospital;
+            }
         }
-        return found.get(0);
+        throw new NotFoundException(member.getName() + " is not linked to any hospital.");
     }
 
     public List<Hospital> getAllHospitals() {
-        return repository.findAll();
+        return new ArrayList<>(hospitals);
     }
 }

@@ -1,5 +1,6 @@
 package scers.dispatch;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import scers.common.DataAccessException;
@@ -15,19 +16,28 @@ import scers.emergency.EmergencyStatus;
 public class DispatchManager {
 
     private final AmbulanceRepository repository;
+    private final List<Ambulance> ambulances;
     private final EmergencyManager emergencyManager;
 
+    /** Loads the stored ambulances into this manager's list; the repository saves every change to file. */
     public DispatchManager(AmbulanceRepository repository, EmergencyManager emergencyManager) {
         this.repository = repository;
+        this.ambulances = new ArrayList<>(repository.findAll());
         this.emergencyManager = emergencyManager;
     }
 
     public List<Ambulance> findAvailableAmbulances() {
-        return repository.search(Ambulance::isAvailable);
+        List<Ambulance> available = new ArrayList<>();
+        for (Ambulance ambulance : ambulances) {
+            if (ambulance.isAvailable()) {
+                available.add(ambulance);
+            }
+        }
+        return available;
     }
 
     public List<Ambulance> getAllAmbulances() {
-        return repository.findAll();
+        return new ArrayList<>(ambulances);
     }
 
     public void assignAmbulance(String incidentId, String ambulanceId)
@@ -41,7 +51,12 @@ public class DispatchManager {
         if (attending != null) {
             throw new ValidationException(incidentId + " already has " + attending.getAmbulanceId() + " assigned.");
         }
-        Ambulance ambulance = repository.findById(ambulanceId);
+        Ambulance ambulance = null;
+        for (Ambulance candidate : ambulances) {
+            if (candidate.getAmbulanceId().equals(ambulanceId)) {
+                ambulance = candidate;
+            }
+        }
         if (ambulance == null) {
             throw new NotFoundException("Ambulance", ambulanceId);
         }
@@ -56,14 +71,22 @@ public class DispatchManager {
     }
 
     public Ambulance findAmbulanceForTeam(String teamId) {
-        List<Ambulance> found = repository.search(a -> a.getTeam().getTeamId().equals(teamId));
-        return found.isEmpty() ? null : found.get(0);
+        for (Ambulance ambulance : ambulances) {
+            if (ambulance.getTeam().getTeamId().equals(teamId)) {
+                return ambulance;
+            }
+        }
+        return null;
     }
 
     public Ambulance findAmbulanceFor(String incidentId) {
-        List<Ambulance> found = repository.search(a -> a.getCurrentEmergency() != null
-                && a.getCurrentEmergency().getIncidentId().equals(incidentId));
-        return found.isEmpty() ? null : found.get(0);
+        for (Ambulance ambulance : ambulances) {
+            Emergency current = ambulance.getCurrentEmergency();
+            if (current != null && current.getIncidentId().equals(incidentId)) {
+                return ambulance;
+            }
+        }
+        return null;
     }
 
     /** Marks the emergency Resolved and frees its ambulance for the next emergency. */
